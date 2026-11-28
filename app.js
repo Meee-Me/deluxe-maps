@@ -47,11 +47,14 @@ $('#zout').onclick = () => map.zoomOut();
 const toast = m => { const t = Object.assign(document.createElement('div'), { className: 'toast', textContent: m }); document.body.append(t); setTimeout(() => t.remove(), 3500); };
 const get = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); };
 const adapt = f => ({ name: f.text, display_name: f.place_name, lat: f.center[1], lon: f.center[0], boundingbox: f.bbox && [f.bbox[1], f.bbox[3], f.bbox[0], f.bbox[2]] });
-const geocode = async q => { const [la, lo] = me || [map.getCenter().lat, map.getCenter().lng];
+const geocode = async (q, deep) => { const [la, lo] = me || [map.getCenter().lat, map.getCenter().lng];
   const url = `https://api.maptiler.com/geocoding/${encodeURIComponent(q)}.json?key=${KEY}&limit=6&proximity=${lo},${la}`;
   // search ~150 km around you first, then the whole world if nothing is close
   const near = (await get(`${url}&bbox=${lo - 1.5},${la - 1.5},${lo + 1.5},${la + 1.5}`)).features;
-  return (near.length ? near : (await get(url)).features).map(adapt); };
+  const mt = (near.length ? near : (await get(url)).features).map(adapt);
+  // Enter = deep search: OSM's Nominatim knows malls/shops better. Not used per keystroke (its policy forbids autocomplete).
+  const osm = deep ? await get(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q=${encodeURIComponent(q)}&viewbox=${lo - 1.5},${la + 1.5},${lo + 1.5},${la - 1.5}`).catch(() => []) : [];
+  return [...osm, ...mt]; };
 const reverse = async ([lat, lon]) => adapt((await get(`https://api.maptiler.com/geocoding/${lon},${lat}.json?key=${KEY}&limit=1`)).features[0]);
 const nm = p => p.name || p.display_name.split(',')[0];
 const place = p => ({ name: nm(p), addr: p.display_name, ll: [+p.lat, +p.lon], bb: p.boundingbox });
@@ -90,9 +93,9 @@ map.on('contextmenu', async e => {
 map.on('click', () => $('#list').innerHTML = '');
 
 // ---- search
-async function search(q) {
+async function search(q, deep) {
   try {
-    const r = await geocode(q);
+    const r = await geocode(q, deep);
     $('#list').innerHTML = r.length ? '' : '<div class="step">No results found</div>';
     r.forEach(p => { const b = document.createElement('button'); b.className = 'item';
       b.innerHTML = `${icon('pin')}<div><b>${esc(nm(p))}</b><span>${esc(p.display_name)}</span></div>`;
@@ -101,7 +104,7 @@ async function search(q) {
 }
 let t;
 $('#q').oninput = e => { clearTimeout(t); const q = e.target.value.trim(); q.length > 2 ? t = setTimeout(() => search(q), 300) : $('#list').innerHTML = ''; };
-$('#search').onsubmit = e => { e.preventDefault(); clearTimeout(t); const q = $('#q').value.trim(); q && search(q); };
+$('#search').onsubmit = e => { e.preventDefault(); clearTimeout(t); const q = $('#q').value.trim(); q && search(q, true); };
 
 // ---- directions
 let mode = 'car', fromP = null, toP = null, line;
@@ -118,7 +121,7 @@ async function openDir(p) {
 for (const id of ['from', 'to']) $('#' + id).addEventListener('keydown', async e => {
   if (e.key !== 'Enter') return;
   const v = e.target.value.trim(); if (!v) return;
-  try { const [r] = await geocode(v); if (!r) return toast('Place not found'); const p = place(r); e.target.value = p.name; id === 'from' ? fromP = p : toP = p; route(); }
+  try { const [r] = await geocode(v, true); if (!r) return toast('Place not found'); const p = place(r); e.target.value = p.name; id === 'from' ? fromP = p : toP = p; route(); }
   catch { toast('Search failed, try again'); }
 });
 const dur = s => { const m = Math.round(s / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
