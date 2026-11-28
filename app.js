@@ -47,8 +47,11 @@ $('#zout').onclick = () => map.zoomOut();
 const toast = m => { const t = Object.assign(document.createElement('div'), { className: 'toast', textContent: m }); document.body.append(t); setTimeout(() => t.remove(), 3500); };
 const get = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); };
 const adapt = f => ({ name: f.text, display_name: f.place_name, lat: f.center[1], lon: f.center[0], boundingbox: f.bbox && [f.bbox[1], f.bbox[3], f.bbox[0], f.bbox[2]] });
-const geocode = async q => { const c = me || [map.getCenter().lat, map.getCenter().lng];
-  return (await get(`https://api.maptiler.com/geocoding/${encodeURIComponent(q)}.json?key=${KEY}&limit=6&proximity=${c[1]},${c[0]}`)).features.map(adapt); };
+const geocode = async q => { const [la, lo] = me || [map.getCenter().lat, map.getCenter().lng];
+  const url = `https://api.maptiler.com/geocoding/${encodeURIComponent(q)}.json?key=${KEY}&limit=6&proximity=${lo},${la}`;
+  // search ~150 km around you first, then the whole world if nothing is close
+  const near = (await get(`${url}&bbox=${lo - 1.5},${la - 1.5},${lo + 1.5},${la + 1.5}`)).features;
+  return (near.length ? near : (await get(url)).features).map(adapt); };
 const reverse = async ([lat, lon]) => adapt((await get(`https://api.maptiler.com/geocoding/${lon},${lat}.json?key=${KEY}&limit=1`)).features[0]);
 const nm = p => p.name || p.display_name.split(',')[0];
 const place = p => ({ name: nm(p), addr: p.display_name, ll: [+p.lat, +p.lon], bb: p.boundingbox });
