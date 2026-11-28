@@ -3,6 +3,7 @@
 [data-theme=dark]{--bg:#0d0914;--surface:#17101f;--soft:#241a33;--text:#f1eaff;--muted:#a99bc2;--border:#2e2342;--accent:#a855f7;
 --shadow:0 2px 6px rgba(0,0,0,.6),0 6px 24px rgba(0,0,0,.45);color-scheme:dark}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);
 font:14px/1.4 "Bricolage Grotesque","Google Sans",system-ui,sans-serif;font-optical-sizing:auto}
 #map{position:fixed;inset:0;background:var(--bg)}
@@ -66,10 +67,21 @@ border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.45)}
 #fab{bottom:150px}
 }
 
-#brand{position:fixed;top:20px;right:16px;z-index:500;font-weight:700;font-size:18px;letter-spacing:-.02em;padding:8px 16px;border-radius:20px;
+#top{position:fixed;top:16px;right:16px;z-index:500;display:flex;gap:10px;align-items:center}
+#brand{font-weight:700;font-size:18px;letter-spacing:-.02em;padding:8px 16px;border-radius:20px;
 background:var(--surface);box-shadow:var(--shadow)}#brand b{color:var(--accent)}
 [data-theme=dark] .route{filter:drop-shadow(0 0 6px var(--accent))}
 .pin{animation:drop .35s cubic-bezier(.3,1.4,.5,1)}
 @keyframes drop{from{transform:translateY(-36px) rotate(-45deg);opacity:0}}
 @media(prefers-reduced-motion:reduce){.pin{animation:none}}
-@media(max-width:640px){#brand{display:none}}
+#sum{display:flex;align-items:center;justify-content:space-between;gap:12px}#sum .pill{padding:8px 22px}
+#nav{position:fixed;z-index:600;left:16px;top:16px;width:400px;display:flex;flex-direction:column;gap:10px}
+#navNow{display:flex;align-items:center;gap:16px;padding:16px 20px;border-radius:24px;background:var(--accent);color:#fff;box-shadow:var(--shadow)}
+[data-theme=light] #navNow{background:#6d28d9}
+#navNow b{display:block;font-size:30px;line-height:1.1;letter-spacing:-.02em}#navNow span:last-child{opacity:.9}
+#navNow .turn{display:block;transition:transform .3s}#navNow .turn svg{width:52px;height:52px;fill:#fff}
+#navBar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px 10px 20px;border-radius:24px;background:var(--surface);box-shadow:var(--shadow)}
+#navEta b{font-size:20px;margin-right:6px}#navEta{color:var(--muted)}#navEta b{color:var(--text)}
+#navEnd{background:#e5484d;color:#fff;border-color:#e5484d}
+@media(max-width:640px){#top{top:auto;bottom:16px;right:auto;left:12px}#brand{display:none}
+#nav{left:8px;right:8px;width:auto;top:8px}#navBar{position:fixed;left:8px;right:8px;bottom:8px}}

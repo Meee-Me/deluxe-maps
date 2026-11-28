@@ -62,6 +62,7 @@ const place = p => ({ name: nm(p), addr: p.display_name, ll: [+p.lat, +p.lon], b
 
 // ---- location
 let me = null, meMark;
+const setMe = ll => { me = ll; (meMark ||= L.marker(ll, { icon: L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [18, 18] }) }).addTo(map).bindTooltip('You are here')).setLatLng(ll); };
 const locate = (fly = true) => new Promise((ok, no) => {
   if (!navigator.geolocation) return no(new Error('Location is not available'));
   navigator.geolocation.getCurrentPosition(pos => {
@@ -108,7 +109,7 @@ $('#q').oninput = e => { clearTimeout(t); const q = e.target.value.trim(); q.len
 $('#search').onsubmit = e => { e.preventDefault(); clearTimeout(t); const q = $('#q').value.trim(); q && search(q); };
 
 // ---- directions
-let mode = 'car', fromP = null, toP = null, line;
+let mode = 'car', fromP = null, toP = null, line, steps = [], routeR;
 $('#dirBtn').onclick = () => openDir(dest);
 $('#closeDir').onclick = () => { $('#dir').hidden = true; $('#list').innerHTML = ''; line && (line.remove(), line = null); };
 $('#swap').onclick = () => { [fromP, toP] = [toP, fromP]; [$('#from').value, $('#to').value] = [$('#to').value, $('#from').value]; route(); };
@@ -142,9 +143,35 @@ async function route() {
     const g = (style) => L.geoJSON(r.geometry, { style });
     line = L.featureGroup([g({ color: '#fff', weight: 11, opacity: .9, lineCap: 'round' }), g({ color: '#8b3df0', weight: 6, lineCap: 'round', className: 'route' })]).addTo(map);
     map.flyToBounds(line.getBounds(), { padding: [60, 60] });
-    $('#sum').innerHTML = `${dur(r.duration)}<small>${dist(r.distance)}</small>`;
+    steps = r.legs[0].steps; routeR = r;
+    $('#sum').innerHTML = `<div>${dur(r.duration)}<small>${dist(r.distance)}</small></div><button class="pill fill" id="start">Start</button>`;
+    $('#start').onclick = startNav;
     $('#list').innerHTML = r.legs[0].steps.map(s => `<div class="step">${icon('turn')}<div style="flex:1">${esc(say(s))}</div><span>${dist(s.distance)}</span></div>`).join('');
   } catch { toast('Could not get directions'); }
 }
 
 locate().catch(() => { }); // show where you are on load; stays on the default view if denied
+
+// ---- navigation: follows you and shows the next turn.
+// shortcut: no re-route if you leave the route, tap Start again to re-plan; upgrade if people drive with it.
+let watch, ni;
+const turnDeg = { 'sharp left': -135, left: -90, 'slight left': -45, straight: 0, 'slight right': 45, right: 90, 'sharp right': 135, uturn: 180 };
+function startNav() {
+  if (!navigator.geolocation) return toast('Location is not available');
+  ni = Math.min(1, steps.length - 1);
+  $('#panel').hidden = true; $('#nav').hidden = false;
+  watch = navigator.geolocation.watchPosition(onPos, () => { toast('Turn on location to start navigation'); endNav(); }, { enableHighAccuracy: true });
+}
+function onPos(pos) {
+  setMe([pos.coords.latitude, pos.coords.longitude]); map.setView(me, 17);
+  const s = steps[ni], [lo, la] = s.maneuver.location, d = map.distance(me, [la, lo]);
+  if (d < 30 && ni < steps.length - 1) { ni++; return onPos(pos); }
+  if (d < 30) { toast('You have arrived'); return endNav(); }
+  const rest = steps.slice(ni).reduce((t, x) => [t[0] + x.distance, t[1] + x.duration], [d, d * routeR.duration / routeR.distance]);
+  const m = s.maneuver, key = m.type === 'uturn' ? 'uturn' : m.modifier;
+  $('#navNow').innerHTML = `<span class="turn" style="transform:rotate(${turnDeg[key] || 0}deg)">${icon('turn')}</span><div><b>${dist(d)}</b><span>${esc(say(s))}</span></div>`;
+  $('#navEta').innerHTML = `<b>${new Date(Date.now() + rest[1] * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</b>${dist(rest[0])} · ${dur(rest[1])}`;
+}
+function endNav() { navigator.geolocation.clearWatch(watch); $('#nav').hidden = true; $('#panel').hidden = false; }
+$('#navEnd').onclick = endNav;
+window.Deluxe && Deluxe.button($("#acct"), { background: "#7c3aed" }); // Sign in with Deluxe Main / account menu
