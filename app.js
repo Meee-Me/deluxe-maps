@@ -26,14 +26,16 @@ setTheme(store.get('theme') || (matchMedia('(prefers-color-scheme: light)').matc
 $('#theme').onclick = () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
 
 const map = L.map('map', { zoomControl: false, center: [40.73, -73.99], zoom: 12 });
-const attr = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const MT = s => `https://api.maptiler.com/maps/${s}/{z}/{x}/{y}.png?key=2In28UEB7B1hhBzhvOfO`;
+const attr = '&copy; <a href="https://www.maptiler.com/copyright/">MapTiler</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const tiles = {
-  // shortcut: OSM's public tile server is for light use, move to a paid tile provider if traffic grows
-  osm: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: attr, className: 'base', maxZoom: 19 }),
+  // MapTiler key is public by design; it is locked to this site's domain in their dashboard
+  dark: L.tileLayer(MT('dataviz-dark'), { attribution: attr, className: 'base', maxZoom: 20 }),
+  light: L.tileLayer(MT('streets-v2'), { attribution: attr, className: 'base', maxZoom: 20 }),
   sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri', maxZoom: 19 })
 };
 let sat = false, cur;
-const syncTiles = () => { const t = sat ? tiles.sat : tiles.osm; if (cur !== t) { cur && map.removeLayer(cur); (cur = t).addTo(map); } };
+const syncTiles = () => { const t = sat ? tiles.sat : tiles[root.dataset.theme]; if (cur !== t) { cur && map.removeLayer(cur); (cur = t).addTo(map); } };
 new MutationObserver(syncTiles).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
 syncTiles();
 $('#layer').onclick = () => { sat = !sat; syncTiles(); };
