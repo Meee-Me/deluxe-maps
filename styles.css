@@ -6,7 +6,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);
 font:14px/1.4 "Google Sans",Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}
 #map{position:fixed;inset:0;background:var(--bg)}
-[data-theme=dark] .base{filter:sepia(.7) hue-rotate(238deg) saturate(2.4) brightness(.92) contrast(1.05)}
+[data-theme=dark] .base{filter:invert(1) hue-rotate(180deg) brightness(.85) sepia(.6) hue-rotate(235deg) saturate(2.2)}
 [data-theme=light] .base{filter:hue-rotate(-8deg) saturate(1.1)}
 .leaflet-container{font:inherit;background:var(--bg)}
 .leaflet-control-attribution{background:color-mix(in srgb,var(--surface) 80%,transparent)!important;color:var(--muted)!important;font-size:10px}

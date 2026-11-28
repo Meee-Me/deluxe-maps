@@ -26,15 +26,14 @@ setTheme(store.get('theme') || (matchMedia('(prefers-color-scheme: light)').matc
 $('#theme').onclick = () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
 
 const map = L.map('map', { zoomControl: false, center: [40.73, -73.99], zoom: 12 });
-const CARTO = (s) => `https://{s}.basemaps.cartocdn.com/${s}/{z}/{x}/{y}{r}.png`;
-const attr = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
+const attr = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const tiles = {
-  dark: L.tileLayer(CARTO('dark_all'), { attribution: attr, className: 'base', maxZoom: 20, subdomains: 'abcd' }),
-  light: L.tileLayer(CARTO('rastertiles/voyager'), { attribution: attr, className: 'base', maxZoom: 20, subdomains: 'abcd' }),
+  // shortcut: OSM's public tile server is for light use, move to a paid tile provider if traffic grows
+  osm: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: attr, className: 'base', maxZoom: 19 }),
   sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri', maxZoom: 19 })
 };
 let sat = false, cur;
-const syncTiles = () => { const t = sat ? tiles.sat : tiles[root.dataset.theme]; if (cur !== t) { cur && map.removeLayer(cur); (cur = t).addTo(map); } };
+const syncTiles = () => { const t = sat ? tiles.sat : tiles.osm; if (cur !== t) { cur && map.removeLayer(cur); (cur = t).addTo(map); } };
 new MutationObserver(syncTiles).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
 syncTiles();
 $('#layer').onclick = () => { sat = !sat; syncTiles(); };
