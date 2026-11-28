@@ -76,7 +76,7 @@ $('#locate').onclick = () => locate().catch(e => toast(e.message));
 let pin, dest = null;
 const pinIcon = L.divIcon({ className: '', html: '<div class="pin"></div>', iconSize: [30, 30], iconAnchor: [4, 32] });
 function show(p) {
-  dest = p; pin ? pin.setLatLng(p.ll) : pin = L.marker(p.ll, { icon: pinIcon }).addTo(map);
+  dest = p; pin?.remove(); pin = L.marker(p.ll, { icon: pinIcon }).addTo(map); // re-added so the drop animation replays
   p.bb ? map.flyToBounds([[p.bb[0], p.bb[2]], [p.bb[1], p.bb[3]]], { maxZoom: 17 }) : map.flyTo(p.ll, Math.max(map.getZoom(), 16));
   const parts = p.addr.split(', ');
   $('#card').innerHTML = `<h2>${esc(p.name)}</h2><p>${esc(parts.slice(p.addr.startsWith(p.name) ? 1 : 0).join(', '))}</p>
@@ -139,7 +139,8 @@ async function route() {
     const d = await get(`https://routing.openstreetmap.de/routed-${mode}/route/v1/driving/${c}?overview=full&geometries=geojson&steps=true`);
     const r = d.routes?.[0]; if (!r) return toast('No route found');
     line && line.remove();
-    line = L.geoJSON(r.geometry, { style: { color: '#a855f7', weight: 7, opacity: .95, lineCap: 'round' } }).addTo(map);
+    const g = (style) => L.geoJSON(r.geometry, { style });
+    line = L.featureGroup([g({ color: '#fff', weight: 11, opacity: .9, lineCap: 'round' }), g({ color: '#8b3df0', weight: 6, lineCap: 'round', className: 'route' })]).addTo(map);
     map.flyToBounds(line.getBounds(), { padding: [60, 60] });
     $('#sum').innerHTML = `${dur(r.duration)}<small>${dist(r.distance)}</small>`;
     $('#list').innerHTML = r.legs[0].steps.map(s => `<div class="step">${icon('turn')}<div style="flex:1">${esc(say(s))}</div><span>${dist(s.distance)}</span></div>`).join('');
