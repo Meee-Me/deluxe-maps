@@ -1,0 +1,135 @@
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const P = { // Material-style 24px icon paths
+  search: 'M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.500l.3.3v.8l5 5 1.500-1.500-5-5zm-6 0a4.500 4.500 0 1 1 0-9 4.500 4.500 0 0 1 0 9z',
+  dir: 'M21.700 11.300l-9-9a1 1 0 0 0-1.400 0l-9 9a1 1 0 0 0 0 1.400l9 9a1 1 0 0 0 1.400 0l9-9a1 1 0 0 0 0-1.400zM14 14.500V12h-4v3H8v-4a1 1 0 0 1 1-1h5V7.500l3.500 3.500-3.500 3.500z',
+  car: 'M18.900 6a1.500 1.500 0 0 0-1.400-1h-11A1.500 1.500 0 0 0 5.100 6L3 12v8a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1h12v1a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-8l-2.100-6zM6.500 16a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3zm11 0a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3zM5 11l1.500-4.500h11L19 11H5z',
+  bike: 'M15.500 5.500a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5 12a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zm0 5.500a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm14-5.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zm0 5.500a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM14.800 10l-2.200-2.200a1.500 1.500 0 0 0-1.800-.2L7 9.800l1 1.600 3-1.700 1.500 1.500V15h2v-4.300l-1.700-.7zm-3.300 3.200h-.1L9 16h2z',
+  walk: 'M13.500 5.500a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9.800 8.900L7 23h2.100l1.800-8 2.100 2v6h2v-7.500l-2.100-2 .6-3A7.300 7.300 0 0 0 19 13v-2c-1.600 0-2.900-.8-3.600-1.900l-1-1.600a2 2 0 0 0-1.700-1c-.3 0-.5.100-.8.100L6 8.300V13h2V9.600l1.800-.7z',
+  swap: 'M16 17.010V10h-2v7.010h-3L15 21l4-3.990h-3zM9 3L5 6.990h3V14h2V6.990h3L9 3z',
+  close: 'M19 6.400L17.600 5 12 10.600 6.400 5 5 6.400 10.600 12 5 17.600 6.400 19 12 13.400 17.600 19 19 17.600 13.400 12z',
+  theme: 'M12 3a9 9 0 1 0 9 9c0-.5 0-.9-.1-1.400A5.500 5.500 0 0 1 12 3z',
+  layers: 'M11.990 18.540l-7.370-5.730L3 14.070l9 7 9-7-1.630-1.270-7.380 5.740zM12 16l7.360-5.730L21 9l-9-7-9 7 1.630 1.270L12 16z',
+  locate: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.940 3A8.994 8.994 0 0 0 13 3.060V1h-2v2.060A8.994 8.994 0 0 0 3.060 11H1v2h2.060A8.994 8.994 0 0 0 11 20.940V23h2v-2.060A8.994 8.994 0 0 0 20.940 13H23v-2h-2.060zM12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z',
+  plus: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z', minus: 'M19 13H5v-2h14z',
+  pin: 'M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.500A2.500 2.500 0 1 1 12 6a2.500 2.500 0 0 1 0 5.500z',
+  turn: 'M12 2L4.500 20.300l.7.700L12 18l6.800 3 .7-.7z'
+};
+const icon = n => `<svg viewBox="0 0 24 24"><path d="${P[n]}"/></svg>`;
+$$('[data-i]').forEach(b => b.innerHTML = icon(b.dataset.i));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const store = { get: k => { try { return localStorage[k]; } catch { } }, set: (k, v) => { try { localStorage[k] = v; } catch { } } };
+
+// ---- theme + map
+const root = document.documentElement;
+const setTheme = t => { root.dataset.theme = t; store.set('theme', t); $('meta[name=theme-color]').content = t === 'dark' ? '#0d0914' : '#ffffff'; };
+setTheme(store.get('theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
+$('#theme').onclick = () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
+
+const map = L.map('map', { zoomControl: false, center: [40.73, -73.99], zoom: 12 });
+const CARTO = (s) => `https://{s}.basemaps.cartocdn.com/${s}/{z}/{x}/{y}{r}.png`;
+const attr = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
+const tiles = {
+  dark: L.tileLayer(CARTO('dark_all'), { attribution: attr, className: 'base', maxZoom: 20, subdomains: 'abcd' }),
+  light: L.tileLayer(CARTO('rastertiles/voyager'), { attribution: attr, className: 'base', maxZoom: 20, subdomains: 'abcd' }),
+  sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri', maxZoom: 19 })
+};
+let sat = false, cur;
+const syncTiles = () => { const t = sat ? tiles.sat : tiles[root.dataset.theme]; if (cur !== t) { cur && map.removeLayer(cur); (cur = t).addTo(map); } };
+new MutationObserver(syncTiles).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+syncTiles();
+$('#layer').onclick = () => { sat = !sat; syncTiles(); };
+$('#zin').onclick = () => map.zoomIn();
+$('#zout').onclick = () => map.zoomOut();
+
+// ---- helpers
+const toast = m => { const t = Object.assign(document.createElement('div'), { className: 'toast', textContent: m }); document.body.append(t); setTimeout(() => t.remove(), 3500); };
+const get = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); };
+const geocode = q => get(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q=${encodeURIComponent(q)}`);
+const reverse = ([lat, lon]) => get(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`);
+const nm = p => p.name || p.display_name.split(',')[0];
+const place = p => ({ name: nm(p), addr: p.display_name, ll: [+p.lat, +p.lon], bb: p.boundingbox });
+
+// ---- location
+let me = null, meMark;
+const locate = (fly = true) => new Promise((ok, no) => {
+  if (!navigator.geolocation) return no(new Error('Location is not available'));
+  navigator.geolocation.getCurrentPosition(pos => {
+    me = [pos.coords.latitude, pos.coords.longitude];
+    (meMark ||= L.marker(me, { icon: L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [18, 18] }), interactive: false }).addTo(map)).setLatLng(me);
+    $('#locate').classList.add('on'); fly && map.flyTo(me, 15); ok(me);
+  }, () => no(new Error('Could not get your location')), { enableHighAccuracy: true, timeout: 10000 });
+});
+$('#locate').onclick = () => locate().catch(e => toast(e.message));
+
+// ---- place + card
+let pin, dest = null;
+const pinIcon = L.divIcon({ className: '', html: '<div class="pin"></div>', iconSize: [30, 30], iconAnchor: [4, 32] });
+function show(p) {
+  dest = p; pin ? pin.setLatLng(p.ll) : pin = L.marker(p.ll, { icon: pinIcon }).addTo(map);
+  p.bb ? map.flyToBounds([[p.bb[0], p.bb[2]], [p.bb[1], p.bb[3]]], { maxZoom: 17 }) : map.flyTo(p.ll, Math.max(map.getZoom(), 16));
+  const parts = p.addr.split(', ');
+  $('#card').innerHTML = `<h2>${esc(p.name)}</h2><p>${esc(parts.slice(p.addr.startsWith(p.name) ? 1 : 0).join(', '))}</p>
+    <div class="btns"><button class="pill fill" id="cardDir">Directions</button><button class="pill" id="cardX">Close</button></div>`;
+  $('#card').hidden = false;
+  $('#cardDir').onclick = () => openDir(p);
+  $('#cardX').onclick = clear;
+}
+function clear() { $('#card').hidden = true; pin && (pin.remove(), pin = null); dest = null; }
+map.on('contextmenu', async e => {
+  const ll = [e.latlng.lat, e.latlng.lng];
+  show({ name: 'Dropped pin', addr: `${ll[0].toFixed(5)}, ${ll[1].toFixed(5)}`, ll });
+  try { const r = await reverse(ll); if (dest?.ll === ll) show({ ...place(r), ll, bb: null }); } catch { }
+});
+map.on('click', () => $('#list').innerHTML = '');
+
+// ---- search
+$('#search').onsubmit = async e => {
+  e.preventDefault();
+  const q = $('#q').value.trim(); if (!q) return;
+  try {
+    const r = await geocode(q);
+    $('#list').innerHTML = r.length ? '' : '<div class="step">No results found</div>';
+    r.forEach(p => { const b = document.createElement('button'); b.className = 'item';
+      b.innerHTML = `${icon('pin')}<div><b>${esc(nm(p))}</b><span>${esc(p.display_name)}</span></div>`;
+      b.onclick = () => { $('#list').innerHTML = ''; show(place(p)); }; $('#list').append(b); });
+  } catch { toast('Search failed, try again'); }
+};
+
+// ---- directions
+let mode = 'car', fromP = null, toP = null, line;
+$('#dirBtn').onclick = () => openDir(dest);
+$('#closeDir').onclick = () => { $('#dir').hidden = true; $('#list').innerHTML = ''; line && (line.remove(), line = null); };
+$('#swap').onclick = () => { [fromP, toP] = [toP, fromP]; [$('#from').value, $('#to').value] = [$('#to').value, $('#from').value]; route(); };
+$$('.modes [data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; $$('.modes [data-m]').forEach(x => x.classList.toggle('on', x === b)); route(); });
+async function openDir(p) {
+  $('#dir').hidden = false; $('#card').hidden = true;
+  if (p) { toP = p; $('#to').value = p.name; }
+  if (!fromP) { try { await locate(false); fromP = { name: 'Your location', ll: me }; $('#from').value = 'Your location'; } catch { $('#from').focus(); } }
+  route();
+}
+for (const id of ['from', 'to']) $('#' + id).addEventListener('keydown', async e => {
+  if (e.key !== 'Enter') return;
+  const v = e.target.value.trim(); if (!v) return;
+  try { const [r] = await geocode(v); if (!r) return toast('Place not found'); const p = place(r); e.target.value = p.name; id === 'from' ? fromP = p : toP = p; route(); }
+  catch { toast('Search failed, try again'); }
+});
+const dur = s => { const m = Math.round(s / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
+const dist = m => m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0)} km`;
+const say = s => { const { type, modifier } = s.maneuver, on = s.name ? ` onto ${s.name}` : '';
+  if (type === 'depart') return `Head out${s.name ? ' on ' + s.name : ''}`;
+  if (type === 'arrive') return 'Arrive at your destination';
+  if (type === 'roundabout' || type === 'rotary') return `Take the roundabout${on}`;
+  return !modifier || modifier === 'straight' ? `Continue${s.name ? ' on ' + s.name : ' straight'}` : `Turn ${modifier}${on}`; };
+async function route() {
+  if (!fromP || !toP) return;
+  const c = [fromP, toP].map(p => `${p.ll[1]},${p.ll[0]}`).join(';');
+  try {
+    const d = await get(`https://routing.openstreetmap.de/routed-${mode}/route/v1/driving/${c}?overview=full&geometries=geojson&steps=true`);
+    const r = d.routes?.[0]; if (!r) return toast('No route found');
+    line && line.remove();
+    line = L.geoJSON(r.geometry, { style: { color: '#a855f7', weight: 7, opacity: .95, lineCap: 'round' } }).addTo(map);
+    map.flyToBounds(line.getBounds(), { padding: [60, 60] });
+    $('#sum').innerHTML = `${dur(r.duration)}<small>${dist(r.distance)}</small>`;
+    $('#list').innerHTML = r.legs[0].steps.map(s => `<div class="step">${icon('turn')}<div style="flex:1">${esc(say(s))}</div><span>${dist(s.distance)}</span></div>`).join('');
+  } catch { toast('Could not get directions'); }
+}

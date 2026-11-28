@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Deluxe Maps</title>
+<meta name="theme-color" content="#0d0914">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%237c3aed' d='M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.500z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="map"></div>
+
+<aside id="panel">
+  <form id="search" class="bar">
+    <button type="button" id="dirBtn" class="ic" data-i="dir" title="Directions"></button>
+    <input id="q" placeholder="Search Deluxe Maps" autocomplete="off" aria-label="Search">
+    <button class="ic" data-i="search" title="Search"></button>
+  </form>
+  <section id="dir" hidden>
+    <div class="row"><span class="dot a"></span><input id="from" placeholder="Choose starting point" aria-label="From"></div>
+    <div class="row"><span class="dot b"></span><input id="to" placeholder="Choose destination" aria-label="To"></div>
+    <div class="modes">
+      <button data-m="car" class="on" data-i="car" title="Drive"></button>
+      <button data-m="bike" data-i="bike" title="Cycle"></button>
+      <button data-m="foot" data-i="walk" title="Walk"></button>
+      <button id="swap" data-i="swap" title="Swap"></button>
+      <button id="closeDir" data-i="close" title="Close"></button>
+    </div>
+    <div id="sum"></div>
+  </section>
+  <div id="list"></div>
+</aside>
+
+<div id="card" hidden></div>
+
+<div id="fab">
+  <button id="theme" class="ic round" data-i="theme" title="Dark / light"></button>
+  <button id="layer" class="ic round" data-i="layers" title="Map / satellite"></button>
+  <button id="locate" class="ic round" data-i="locate" title="Your location"></button>
+  <div class="zoom"><button id="zin" class="ic" data-i="plus" title="Zoom in"></button><button id="zout" class="ic" data-i="minus" title="Zoom out"></button></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
