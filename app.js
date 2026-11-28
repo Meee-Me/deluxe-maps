@@ -1,3 +1,4 @@
+const KEY = '2In28UEB7B1hhBzhvOfO'; // public by design; locked to this site's domain in MapTiler
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const P = { // Material-style 24px icon paths
   search: 'M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.500l.3.3v.8l5 5 1.500-1.500-5-5zm-6 0a4.500 4.500 0 1 1 0-9 4.500 4.500 0 0 1 0 9z',
@@ -26,7 +27,7 @@ setTheme(store.get('theme') || (matchMedia('(prefers-color-scheme: light)').matc
 $('#theme').onclick = () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
 
 const map = L.map('map', { zoomControl: false, center: [40.73, -73.99], zoom: 12 });
-const MT = s => `https://api.maptiler.com/maps/${s}/{z}/{x}/{y}.png?key=2In28UEB7B1hhBzhvOfO`;
+const MT = s => `https://api.maptiler.com/maps/${s}/{z}/{x}/{y}.png?key=${KEY}`;
 const attr = '&copy; <a href="https://www.maptiler.com/copyright/">MapTiler</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const tiles = {
   // MapTiler key is public by design; it is locked to this site's domain in their dashboard
@@ -45,8 +46,10 @@ $('#zout').onclick = () => map.zoomOut();
 // ---- helpers
 const toast = m => { const t = Object.assign(document.createElement('div'), { className: 'toast', textContent: m }); document.body.append(t); setTimeout(() => t.remove(), 3500); };
 const get = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); };
-const geocode = q => get(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q=${encodeURIComponent(q)}`);
-const reverse = ([lat, lon]) => get(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`);
+const adapt = f => ({ name: f.text, display_name: f.place_name, lat: f.center[1], lon: f.center[0], boundingbox: f.bbox && [f.bbox[1], f.bbox[3], f.bbox[0], f.bbox[2]] });
+const geocode = async q => { const c = me || [map.getCenter().lat, map.getCenter().lng];
+  return (await get(`https://api.maptiler.com/geocoding/${encodeURIComponent(q)}.json?key=${KEY}&limit=6&proximity=${c[1]},${c[0]}`)).features.map(adapt); };
+const reverse = async ([lat, lon]) => adapt((await get(`https://api.maptiler.com/geocoding/${lon},${lat}.json?key=${KEY}&limit=1`)).features[0]);
 const nm = p => p.name || p.display_name.split(',')[0];
 const place = p => ({ name: nm(p), addr: p.display_name, ll: [+p.lat, +p.lon], bb: p.boundingbox });
 
@@ -56,8 +59,8 @@ const locate = (fly = true) => new Promise((ok, no) => {
   if (!navigator.geolocation) return no(new Error('Location is not available'));
   navigator.geolocation.getCurrentPosition(pos => {
     me = [pos.coords.latitude, pos.coords.longitude];
-    (meMark ||= L.marker(me, { icon: L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [18, 18] }), interactive: false }).addTo(map)).setLatLng(me);
-    $('#locate').classList.add('on'); fly && map.flyTo(me, 15); ok(me);
+    (meMark ||= L.marker(me, { icon: L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [18, 18] }), }).addTo(map).bindTooltip('You are here')).setLatLng(me);
+    $('#locate').classList.add('on'); fly && (map.flyTo(me, 15), meMark.openTooltip()); ok(me);
   }, () => no(new Error('Could not get your location')), { enableHighAccuracy: true, timeout: 10000 });
 });
 $('#locate').onclick = () => locate().catch(e => toast(e.message));
@@ -84,9 +87,7 @@ map.on('contextmenu', async e => {
 map.on('click', () => $('#list').innerHTML = '');
 
 // ---- search
-$('#search').onsubmit = async e => {
-  e.preventDefault();
-  const q = $('#q').value.trim(); if (!q) return;
+async function search(q) {
   try {
     const r = await geocode(q);
     $('#list').innerHTML = r.length ? '' : '<div class="step">No results found</div>';
@@ -94,7 +95,10 @@ $('#search').onsubmit = async e => {
       b.innerHTML = `${icon('pin')}<div><b>${esc(nm(p))}</b><span>${esc(p.display_name)}</span></div>`;
       b.onclick = () => { $('#list').innerHTML = ''; show(place(p)); }; $('#list').append(b); });
   } catch { toast('Search failed, try again'); }
-};
+}
+let t;
+$('#q').oninput = e => { clearTimeout(t); const q = e.target.value.trim(); q.length > 2 ? t = setTimeout(() => search(q), 300) : $('#list').innerHTML = ''; };
+$('#search').onsubmit = e => { e.preventDefault(); clearTimeout(t); const q = $('#q').value.trim(); q && search(q); };
 
 // ---- directions
 let mode = 'car', fromP = null, toP = null, line;
@@ -134,3 +138,5 @@ async function route() {
     $('#list').innerHTML = r.legs[0].steps.map(s => `<div class="step">${icon('turn')}<div style="flex:1">${esc(say(s))}</div><span>${dist(s.distance)}</span></div>`).join('');
   } catch { toast('Could not get directions'); }
 }
+
+locate().catch(() => { }); // show where you are on load; stays on the default view if denied
