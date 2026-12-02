@@ -35,6 +35,7 @@
   <div id="list"></div>
 </aside>
 
+<div id="chips"></div>
 <div id="top"><span id="brand">deluxe<b>.</b> maps</span><div id="acct"></div></div>
 <div id="card" hidden></div>
 <div id="nav" hidden>
@@ -42,9 +43,17 @@
   <div id="navBar"><div id="navEta"></div><button id="navEnd" class="pill">End</button></div>
 </div>
 
+<div id="layers" hidden>
+  <div class="bases">
+    <button data-b="map" class="on"><i></i>Map</button>
+    <button data-b="sat"><i></i>Realistic</button>
+    <button data-b="terrain"><i></i>Terrain</button>
+  </div>
+  <div class="overs"><button data-o="transit">Transit</button><button data-o="bike">Biking</button></div>
+</div>
 <div id="fab">
   <button id="theme" class="ic round" data-i="theme" title="Dark / light"></button>
-  <button id="layer" class="ic round" data-i="layers" title="Realistic mode"></button>
+  <button id="layer" class="ic round" data-i="layers" title="Layers"></button>
   <button id="locate" class="ic round" data-i="locate" title="Your location"></button>
   <div class="zoom"><button id="zin" class="ic" data-i="plus" title="Zoom in"></button><button id="zout" class="ic" data-i="minus" title="Zoom out"></button></div>
 </div>

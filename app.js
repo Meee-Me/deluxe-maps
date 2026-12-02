@@ -12,6 +12,11 @@ const P = { // Material-style 24px icon paths
   layers: 'M11.990 18.540l-7.370-5.730L3 14.070l9 7 9-7-1.630-1.270-7.380 5.740zM12 16l7.360-5.730L21 9l-9-7-9 7 1.630 1.270L12 16z',
   locate: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.940 3A8.994 8.994 0 0 0 13 3.060V1h-2v2.060A8.994 8.994 0 0 0 3.060 11H1v2h2.060A8.994 8.994 0 0 0 11 20.940V23h2v-2.060A8.994 8.994 0 0 0 20.940 13H23v-2h-2.060zM12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z',
   plus: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z', minus: 'M19 13H5v-2h14z',
+  fork: 'M11 9H9V2H7v7H5V2H3v7c0 2.120 1.660 3.840 3.750 3.970V22h2.500v-9.030C11.340 12.840 13 11.120 13 9V2h-2v7zm5-3v8h2.500v8H21V2c-2.760 0-5 2.240-5 4z',
+  bed: 'M7 13c1.660 0 3-1.340 3-3S8.660 7 7 7s-3 1.340-3 3 1.340 3 3 3zm12-6h-8v7H3V5H1v15h2v-3h18v3h2v-9c0-2.210-1.790-4-4-4z',
+  cam: 'M9 2L7.170 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.170L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z',
+  museum: 'M6.500 10h-2v7h2v-7zm6 0h-2v7h2v-7zm8.500 9H2v2h19v-2zm-2.500-9h-2v7h2v-7zm-7-6.740L16.710 6H6.290l5.210-2.740m0-2.260L2 6v2h19V6l-9.500-5z',
+  train: 'M12 2c-4 0-8 .5-8 4v9.500C4 17.430 5.570 19 7.500 19L6 20.500v.5h2l2-2h4l2 2h2v-.5L16.500 19c1.930 0 3.500-1.570 3.500-3.500V6c0-3.500-4-4-8-4zM7.500 17a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3zm3.500-6H6V6h5v5zm5.500 6a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3zm1.500-6h-5V6h5v5z',
   pin: 'M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.500A2.500 2.500 0 1 1 12 6a2.500 2.500 0 0 1 0 5.500z',
   turn: 'M12 2L4.500 20.300l.7.700L12 18l6.800 3 .7-.7z'
 };
@@ -37,11 +42,21 @@ const tiles = {
   sat: L.layerGroup(['World_Imagery', 'Reference/World_Transportation', 'Reference/World_Boundaries_and_Places'].map((l, i) =>
     L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/${l}/MapServer/tile/{z}/{y}/{x}`, { attribution: i ? '' : 'Imagery &copy; Esri, Maxar, Earthstar Geographics', maxZoom: 19 })))
 };
-let sat = false, cur;
-const syncTiles = () => { const t = sat ? tiles.sat : tiles[root.dataset.theme]; if (cur !== t) { cur && map.removeLayer(cur); (cur = t).addTo(map); } };
+tiles.terrain = L.tileLayer(MT('outdoor-v2'), { attribution: attr, maxZoom: 20 });
+let base = 'map', cur;
+const syncTiles = () => { const t = tiles[base === 'map' ? root.dataset.theme : base]; if (cur !== t) { cur && map.removeLayer(cur); (cur = t).addTo(map); } };
 new MutationObserver(syncTiles).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
 syncTiles();
-$('#layer').onclick = () => { sat = !sat; syncTiles(); $('#layer').classList.toggle('on', sat); };
+// overlays. shortcut: Transit shows rail lines only and there is no free live-traffic source, so no Traffic layer.
+const OVER = { transit: ['https://{s}.tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png', 'Rail &copy; OpenRailwayMap'], bike: ['https://tile.waymarkedtrails.org/cycling/{z}/{x}/{y}.png', 'Cycle routes &copy; Waymarked Trails'] };
+const over = {};
+const mark = () => $('#layer').classList.toggle('on', base !== 'map' || Object.values(over).some(l => map.hasLayer(l)));
+$('#layer').onclick = e => { e.stopPropagation(); $('#layers').hidden = !$('#layers').hidden; };
+document.addEventListener('click', e => { if (!e.target.closest('#layers')) $('#layers').hidden = true; });
+$$('#layers [data-b]').forEach(b => b.onclick = () => { base = b.dataset.b; syncTiles(); $$('#layers [data-b]').forEach(x => x.classList.toggle('on', x === b)); mark(); });
+$$('#layers [data-o]').forEach(b => b.onclick = () => {
+  const k = b.dataset.o, l = over[k] ||= L.tileLayer(OVER[k][0], { attribution: OVER[k][1], maxZoom: 19, zIndex: 10 });
+  map.hasLayer(l) ? map.removeLayer(l) : l.addTo(map); b.classList.toggle('on', map.hasLayer(l)); mark(); });
 $('#zin').onclick = () => map.zoomIn();
 $('#zout').onclick = () => map.zoomOut();
 
@@ -177,3 +192,28 @@ function onPos(pos) {
 function endNav() { navigator.geolocation.clearWatch(watch); $('#nav').hidden = true; $('#panel').hidden = false; }
 $('#navEnd').onclick = endNav;
 window.Deluxe && Deluxe.button($("#acct"), { background: "#7c3aed" }); // Sign in with Deluxe Main / account menu
+
+// ---- place chips: nearby places from OpenStreetMap (Overpass), for the area you are looking at.
+// shortcut: loads once per tap (move the map, tap again); public Overpass server, fair use.
+const CATS = { Restaurants: ['amenity=restaurant', '#f97316', 'fork'], Hotels: ['tourism=hotel', '#ec4899', 'bed'], 'Things to do': ['tourism=attraction', '#14b8a6', 'cam'],
+  Museums: ['tourism=museum', '#8b5cf6', 'museum'], Transit: ['railway=station', '#3b82f6', 'train'] };
+const pois = L.layerGroup().addTo(map);
+for (const [label, [, , ic]] of Object.entries(CATS)) {
+  const b = document.createElement('button'); b.innerHTML = icon(ic) + label; $('#chips').append(b);
+  b.onclick = async () => {
+    const was = b.classList.contains('on');
+    $$('#chips button').forEach(x => x.classList.remove('on')); pois.clearLayers();
+    if (was) return;
+    if (map.getZoom() < 13) map.setView(map.getCenter(), 14, { animate: false }); // Overpass needs a small area
+    b.classList.add('on');
+    const [tag, color] = CATS[label], [k, v] = tag.split('='), q = map.getBounds();
+    const box = [q.getSouth(), q.getWest(), q.getNorth(), q.getEast()].join(',');
+    try {
+      const d = await get(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(`[out:json][timeout:15];nwr["${k}"="${v}"]["name"](${box});out center 60;`)}`);
+      if (!d.elements.length) toast(`No ${label.toLowerCase()} found here`);
+      d.elements.forEach(el => { const ll = [el.lat ?? el.center.lat, el.lon ?? el.center.lon], t = el.tags;
+        L.marker(ll, { icon: L.divIcon({ className: '', html: `<div class="poi" style="background:${color}">${icon(ic)}</div>`, iconSize: [30, 30] }) })
+          .on('click', e => { L.DomEvent.stopPropagation(e); show({ name: t.name, addr: [t.name, t['addr:street'], t['addr:city'], label].filter(Boolean).join(', '), ll, bb: null }); }).addTo(pois); });
+    } catch { b.classList.remove('on'); toast('Could not load places, try again'); }
+  };
+}
