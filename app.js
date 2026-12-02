@@ -33,13 +33,15 @@ const tiles = {
   // MapTiler key is public by design; it is locked to this site's domain in their dashboard
   dark: L.tileLayer(MT('dataviz-dark'), { attribution: attr, className: 'base', maxZoom: 20 }),
   light: L.tileLayer(MT('streets-v2'), { attribution: attr, className: 'base', maxZoom: 20 }),
-  sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri', maxZoom: 19 })
+  // realistic mode: photos plus road and place names so it stays readable
+  sat: L.layerGroup(['World_Imagery', 'Reference/World_Transportation', 'Reference/World_Boundaries_and_Places'].map((l, i) =>
+    L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/${l}/MapServer/tile/{z}/{y}/{x}`, { attribution: i ? '' : 'Imagery &copy; Esri, Maxar, Earthstar Geographics', maxZoom: 19 })))
 };
 let sat = false, cur;
 const syncTiles = () => { const t = sat ? tiles.sat : tiles[root.dataset.theme]; if (cur !== t) { cur && map.removeLayer(cur); (cur = t).addTo(map); } };
 new MutationObserver(syncTiles).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
 syncTiles();
-$('#layer').onclick = () => { sat = !sat; syncTiles(); };
+$('#layer').onclick = () => { sat = !sat; syncTiles(); $('#layer').classList.toggle('on', sat); };
 $('#zin').onclick = () => map.zoomIn();
 $('#zout').onclick = () => map.zoomOut();
 

@@ -53,7 +53,8 @@ input::placeholder{color:var(--muted)}
 .round{width:46px;height:46px}
 .zoom{border-radius:12px;display:flex;flex-direction:column;overflow:hidden}
 .zoom button+button{border-top:1px solid var(--border);border-radius:0}.zoom .ic{border-radius:0;width:46px}
-#locate.on{color:var(--accent)}
+#locate.on,#layer.on{color:var(--accent)}
+#layer.on{box-shadow:0 0 0 2px var(--accent),var(--shadow)}
 
 .pin{width:30px;height:30px;background:var(--accent);border-radius:50% 50% 50% 0;transform:rotate(-45deg);
 border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.45)}
