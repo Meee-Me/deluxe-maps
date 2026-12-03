@@ -1,4 +1,12 @@
-# deluxe-maps
+# Deluxe Maps
 
-Purple-and-black (dark) / white-and-purple (light) maps app. Static: open `index.html` or host the folder anywhere.
-Leaflet + CARTO/Esri tiles, Nominatim search, routing.openstreetmap.de directions. Right-click / long-press drops a pin.
+Part of the Deluxe websites: https://deluxe-maps.vercel.app. Find places, get directions, start turn-by-turn navigation.
+
+- **Signs in with Deluxe Main** (top right). Saved places and recents are kept in the browser and, when signed in, in the account (`/api/data/maps/saved`, `/recents`).
+- Look: the Deluxe suite stylesheet (`deluxe-suite.css` from Deluxe Main: gem band, shared fonts) plus purple/black and white themes.
+- Layers: Map, Realistic (satellite with labels), Terrain, plus Transit and Biking overlays. Place chips: restaurants, hotels, things to do, museums, transit.
+- Static site: `index.html`, `styles.css`, `app.js`. No build; Vercel serves the folder.
+
+Free services used: MapTiler (tiles and search, key in `app.js` locked to the site's address), Photon and Overpass (OpenStreetMap), Esri imagery, routing.openstreetmap.de, OpenRailwayMap, Waymarked Trails. Fair use only: replace with paid providers if traffic grows.
+
+Deluxe Main must list this address in `worker/apps.js` (`maps`) or sign-in is refused.

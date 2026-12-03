@@ -1,14 +1,16 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-deluxe-app="maps">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Deluxe Maps</title>
 <meta name="theme-color" content="#0d0914">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%237c3aed' d='M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.500z'/%3E%3C/svg%3E">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;500;700&display=swap">
+<link rel="stylesheet" href="https://deluxe-main.vercel.app/deluxe-suite.css">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -36,7 +38,7 @@
 </aside>
 
 <div id="chips"></div>
-<div id="top"><span id="brand">deluxe<b>.</b> maps</span><div id="acct"></div></div>
+<div id="top"><span id="brand" class="brand"><img class="gem" src="https://deluxe-main.vercel.app/icons/maps.svg" alt=""><span>deluxe<b>.</b> maps</span></span><div id="acct"></div></div>
 <div id="card" hidden></div>
 <div id="nav" hidden>
   <div id="navNow"></div>

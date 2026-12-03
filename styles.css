@@ -5,7 +5,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);
-font:14px/1.4 "Bricolage Grotesque","Google Sans",system-ui,sans-serif;font-optical-sizing:auto}
+font:14px/1.4 var(--suite-body,system-ui),system-ui,sans-serif}
 #map{position:fixed;inset:0;background:var(--bg)}
 [data-theme=dark] .base{filter:sepia(.7) hue-rotate(238deg) saturate(2.4) brightness(.95)}
 [data-theme=light] .base{filter:hue-rotate(-8deg) saturate(1.1)}
@@ -69,7 +69,7 @@ border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.45)}
 
 #top{position:fixed;top:16px;right:16px;z-index:500;display:flex;gap:10px;align-items:center}
 #brand{font-weight:700;font-size:18px;letter-spacing:-.02em;padding:8px 16px;border-radius:20px;
-background:var(--surface);box-shadow:var(--shadow)}#brand b{color:var(--accent)}
+background:var(--surface);box-shadow:var(--shadow)}#brand b{color:var(--accent)}#brand{display:flex;align-items:center;gap:8px;padding-left:10px}#brand .gem{width:24px;height:24px}
 [data-theme=dark] .route{filter:drop-shadow(0 0 6px var(--accent))}
 .pin{animation:drop .35s cubic-bezier(.3,1.4,.5,1)}
 @keyframes drop{from{transform:translateY(-36px) rotate(-45deg);opacity:0}}
