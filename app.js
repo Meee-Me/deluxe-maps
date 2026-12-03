@@ -17,6 +17,9 @@ const P = { // Material-style 24px icon paths
   cam: 'M9 2L7.170 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.170L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z',
   museum: 'M6.500 10h-2v7h2v-7zm6 0h-2v7h2v-7zm8.500 9H2v2h19v-2zm-2.500-9h-2v7h2v-7zm-7-6.740L16.710 6H6.290l5.210-2.740m0-2.260L2 6v2h19V6l-9.500-5z',
   train: 'M12 2c-4 0-8 .5-8 4v9.500C4 17.430 5.570 19 7.500 19L6 20.500v.5h2l2-2h4l2 2h2v-.5L16.500 19c1.930 0 3.500-1.570 3.500-3.500V6c0-3.500-4-4-8-4zM7.500 17a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3zm3.500-6H6V6h5v5zm5.500 6a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3zm1.500-6h-5V6h5v5z',
+  star: 'M12 17.270L18.180 21l-1.640-7.030L22 9.240l-7.190-.610L12 2 9.190 8.630 2 9.240l5.460 4.730L5.820 21z',
+  star0: 'M22 9.240l-7.190-.620L12 2 9.190 8.620 2 9.240l5.460 4.730L5.820 21 12 17.270 18.180 21l-1.630-7.030L22 9.240zM12 15.400l-3.760 2.270 1-4.280-3.320-2.880 4.380-.380L12 6.100l1.710 4.040 4.380.380-3.320 2.880 1 4.280L12 15.400z',
+  clock: 'M11.990 2C6.470 2 2 6.480 2 12s4.470 10 9.990 10C17.520 22 22 17.520 22 12S17.520 2 11.990 2zM12 20c-4.420 0-8-3.580-8-8s3.580-8 8-8 8 3.580 8 8-3.580 8-8 8zm.5-13H11v6l5.250 3.150.75-1.230-4.500-2.670z',
   pin: 'M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.500A2.500 2.500 0 1 1 12 6a2.500 2.500 0 0 1 0 5.500z',
   turn: 'M12 2L4.500 20.300l.7.700L12 18l6.800 3 .7-.7z'
 };
@@ -85,10 +88,44 @@ const locate = (fly = true) => new Promise((ok, no) => {
   navigator.geolocation.getCurrentPosition(pos => {
     me = [pos.coords.latitude, pos.coords.longitude];
     (meMark ||= L.marker(me, { icon: L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [18, 18] }), }).addTo(map).bindTooltip('You are here')).setLatLng(me);
-    $('#locate').classList.add('on'); fly && (map.flyTo(me, 15), meMark.openTooltip()); ok(me);
+    $('#locate').classList.add('on'); fly && (map.flyTo(me, 15), meMark.openTooltip(), setTimeout(() => meMark.closeTooltip(), 3000)); ok(me);
   }, () => no(new Error('Could not get your location')), { enableHighAccuracy: true, timeout: 10000 });
 });
 $('#locate').onclick = () => locate().catch(e => toast(e.message));
+
+
+// ---- saved places + recents. Kept in this browser; when signed in with Deluxe Main they sync to the account.
+const mem = {};
+for (const k of ['saved', 'recents']) { try { mem[k] = JSON.parse(store.get('maps.' + k) || '[]'); } catch { mem[k] = []; } }
+const sub = p => p.addr.split(', ').slice(p.addr.startsWith(p.name) ? 1 : 0).join(', ');
+const pid = p => p.ll.map(n => n.toFixed(4)).join(',');
+const slim = p => ({ name: p.name, addr: p.addr, ll: p.ll });
+const persist = k => { store.set('maps.' + k, JSON.stringify(mem[k])); window.Deluxe?.user() && Deluxe.data.put(k, mem[k]).catch(() => { }); };
+const isSaved = p => mem.saved.some(x => pid(x) === pid(p));
+function addRecent(p) { mem.recents = [slim(p), ...mem.recents.filter(x => pid(x) !== pid(p))].slice(0, 15); persist('recents'); }
+function toggleSave(p) { mem.saved = isSaved(p) ? mem.saved.filter(x => pid(x) !== pid(p)) : [slim(p), ...mem.saved]; persist('saved'); }
+// signed in: merge what the account has with what this browser has, so nothing is lost either way
+window.Deluxe?.ready.then(async u => { if (!u) return; for (const k of ['saved', 'recents']) { try {
+  const remote = (await Deluxe.data.get(k)) || [], seen = new Set(mem[k].map(pid));
+  mem[k] = [...mem[k], ...remote.filter(x => !seen.has(pid(x)))].slice(0, k === 'saved' ? 200 : 15); persist(k); } catch { } } if (listMode) home(listMode); });
+
+let listMode = null; // 'saved' | 'recents' while that list is open
+function home(tab = 'recents') {
+  listMode = tab;
+  const items = mem[tab], signedIn = window.Deluxe?.user();
+  $('#list').innerHTML = `<div class="tabs"><button data-t="recents" class="${tab === 'recents' ? 'on' : ''}">${icon('clock')}Recents</button><button data-t="saved" class="${tab === 'saved' ? 'on' : ''}">${icon('star')}Saved</button></div>`;
+  $$('#list .tabs button').forEach(b => b.onclick = () => home(b.dataset.t));
+  if (!items.length) $('#list').insertAdjacentHTML('beforeend', `<div class="step">${tab === 'saved' ? 'No saved places yet. Open a place and tap Save.' : 'Places you open will show up here.'}</div>`);
+  items.forEach(p => {
+    const row = document.createElement('div'); row.className = 'row2';
+    row.innerHTML = `<button class="item main">${icon(tab === 'saved' ? 'star' : 'clock')}<div><b>${esc(p.name)}</b><span>${esc(sub(p))}</span></div></button><button class="x" title="Remove" aria-label="Remove">${icon('close')}</button>`;
+    row.firstChild.onclick = () => { $('#list').innerHTML = ''; listMode = null; show(p); };
+    row.lastChild.onclick = () => { mem[tab] = mem[tab].filter(x => pid(x) !== pid(p)); persist(tab); home(tab); };
+    $('#list').append(row);
+  });
+  if (tab === 'saved' && !signedIn) $('#list').insertAdjacentHTML('beforeend', '<div class="step note">Sign in with Deluxe Main (top right) to keep saved places on all your devices.</div>');
+}
+$('#q').onfocus = () => { if (!$('#q').value.trim() && $('#dir').hidden) home(listMode || 'recents'); };
 
 // ---- place + card
 let pin, dest = null;
@@ -96,10 +133,12 @@ const pinIcon = L.divIcon({ className: '', html: '<div class="pin"></div>', icon
 function show(p) {
   dest = p; pin?.remove(); pin = L.marker(p.ll, { icon: pinIcon }).addTo(map); // re-added so the drop animation replays
   p.bb ? map.flyToBounds([[p.bb[0], p.bb[2]], [p.bb[1], p.bb[3]]], { maxZoom: 17 }) : map.flyTo(p.ll, Math.max(map.getZoom(), 16));
-  const parts = p.addr.split(', ');
-  $('#card').innerHTML = `<h2>${esc(p.name)}</h2><p>${esc(parts.slice(p.addr.startsWith(p.name) ? 1 : 0).join(', '))}</p>
-    <div class="btns"><button class="pill fill" id="cardDir">Directions</button><button class="pill" id="cardX">Close</button></div>`;
+  $('#card').innerHTML = `<h2>${esc(p.name)}</h2><p>${esc(sub(p))}</p>
+    <div class="btns"><button class="pill fill" id="cardDir">Directions</button><button class="pill" id="cardSave"></button><button class="pill" id="cardX">Close</button></div>`;
   $('#card').hidden = false;
+  addRecent(p);
+  const paint = () => $('#cardSave').innerHTML = `${icon(isSaved(p) ? 'star' : 'star0')}${isSaved(p) ? 'Saved' : 'Save'}`;
+  paint(); $('#cardSave').onclick = () => { toggleSave(p); paint(); };
   $('#cardDir').onclick = () => openDir(p);
   $('#cardX').onclick = clear;
 }
@@ -109,7 +148,7 @@ map.on('contextmenu', async e => {
   show({ name: 'Dropped pin', addr: `${ll[0].toFixed(5)}, ${ll[1].toFixed(5)}`, ll });
   try { const r = await reverse(ll); if (dest?.ll === ll) show({ ...place(r), ll, bb: null }); } catch { }
 });
-map.on('click', () => $('#list').innerHTML = '');
+map.on('click', () => { listMode = null; if ($('#dir').hidden) $('#list').innerHTML = ''; });
 
 // ---- search
 async function search(q) {
@@ -122,7 +161,7 @@ async function search(q) {
   } catch { toast('Search failed, try again'); }
 }
 let t;
-$('#q').oninput = e => { clearTimeout(t); const q = e.target.value.trim(); q.length > 2 ? t = setTimeout(() => search(q), 300) : $('#list').innerHTML = ''; };
+$('#q').oninput = e => { clearTimeout(t); const q = e.target.value.trim(); q.length > 2 ? t = setTimeout(() => search(q), 300) : q ? $('#list').innerHTML = '' : home(listMode || 'recents'); };
 $('#search').onsubmit = e => { e.preventDefault(); clearTimeout(t); const q = $('#q').value.trim(); q && search(q); };
 
 // ---- directions
