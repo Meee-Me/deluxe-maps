@@ -10,3 +10,7 @@ Part of the Deluxe websites: https://deluxe-maps.vercel.app. Find places, get di
 Free services used: MapTiler (tiles and search, key in `app.js` locked to the site's address), Photon and Overpass (OpenStreetMap), Esri imagery, routing.openstreetmap.de, OpenRailwayMap, Waymarked Trails. Fair use only: replace with paid providers if traffic grows.
 
 Deluxe Main must list this address in `worker/apps.js` (`maps`) or sign-in is refused.
+
+## Business search (Foursquare)
+
+`api/places.js` is a Vercel function that searches Foursquare for shops, malls and other businesses. Set `FSQ_KEY` in the Vercel project's Environment Variables (Foursquare developer key) and redeploy; without it search falls back to the free OpenStreetMap sources. Test: `node tests/places.test.mjs`.

@@ -72,10 +72,13 @@ const photon = f => { const p = f.properties, [lon, lat] = f.geometry.coordinate
     lat, lon, boundingbox: x && x[0] !== x[2] ? [x[3], x[1], x[0], x[2]] : null }; };
 // Photon (OSM data) knows shops/malls and is typo-tolerant; MapTiler covers streets/areas. shortcut: free public Photon, fair use only
 const geocode = async q => { const [la, lo] = me || [map.getCenter().lat, map.getCenter().lng];
-  const [ph, mt] = await Promise.all([
+  const [fs, ph, mt] = await Promise.all([
+    // business listings via our own server function (key stays on the server); empty if it is not set up
+    get(`/api/places?q=${encodeURIComponent(q)}&lat=${la}&lon=${lo}`).then(d => d.map(p => ({ name: p.name, display_name: [p.name, p.address].filter(Boolean).join(', '), lat: p.lat, lon: p.lon }))).catch(() => []),
     get(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${la}&lon=${lo}&limit=6&lang=en`).then(d => d.features.map(photon)).catch(() => []),
     get(`https://api.maptiler.com/geocoding/${encodeURIComponent(q)}.json?key=${KEY}&limit=4&proximity=${lo},${la}`).then(d => d.features.map(adapt)).catch(() => [])]);
-  return [...ph, ...mt]; };
+  const seen = new Set(); // same place from two sources: keep the first (business listing > OSM > MapTiler)
+  return [...fs, ...ph, ...mt].filter(p => { const k = nm(p).toLowerCase() + (+p.lat).toFixed(3) + (+p.lon).toFixed(3); return !seen.has(k) && seen.add(k); }); };
 const reverse = async ([lat, lon]) => adapt((await get(`https://api.maptiler.com/geocoding/${lon},${lat}.json?key=${KEY}&limit=1`)).features[0]);
 const nm = p => p.name || p.display_name.split(',')[0];
 const place = p => ({ name: nm(p), addr: p.display_name, ll: [+p.lat, +p.lon], bb: p.boundingbox });
